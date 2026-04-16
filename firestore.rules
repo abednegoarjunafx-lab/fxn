@@ -1,0 +1,146 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid}
+// Fields:
+//   - username: string (required, 3-20 chars) - Unique display name
+//   - whatsapp: string (required, 10-15 chars) - WhatsApp contact number
+//   - uid: string (required) - Firebase Auth UID
+//   - createdAt: timestamp (required) - Creation time
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          (request.auth.token.email == "abednegoarjunafx@gmail.com") ||
+          (request.auth.token.email == "arjuna@memberportal.local") ||
+          (request.auth.token.email.matches("arjuna@.*")) ||
+          (request.auth.token.email.matches("admin@.*")) ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        );
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.size() >= 3 && username.size() <= 20;
+    }
+
+    function isValidWhatsapp(whatsapp) {
+      return whatsapp is string && whatsapp.size() >= 10 && whatsapp.size() <= 20;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['username', 'whatsapp', 'uid', 'createdAt']) &&
+             data.keys().hasOnly(['username', 'whatsapp', 'uid', 'createdAt', 'role', 'status']) &&
+             isValidUsername(data.username) &&
+             isValidWhatsapp(data.whatsapp) &&
+             data.uid is string &&
+             data.createdAt is timestamp &&
+             (!('role' in data) || data.role in ['admin', 'user']) &&
+             (!('status' in data) || data.status in ['member', 'non-member']);
+    }
+
+    function isValidSignal(data) {
+      return data.keys().hasAll(['pair', 'type', 'entry', 'tp', 'sl', 'status', 'timestamp']) &&
+             data.keys().hasOnly(['pair', 'type', 'entry', 'tp', 'sl', 'status', 'timestamp']) &&
+             data.pair is string &&
+             data.type in ['BUY', 'SELL'] &&
+             data.entry is string &&
+             data.tp is string &&
+             data.sl is string &&
+             data.status in ['ACTIVE', 'TP', 'SL', 'CLOSED'] &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'content', 'category', 'timestamp']) &&
+             data.title is string && data.content is string && data.category is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidSentiment(data) {
+      return data.keys().hasAll(['currency', 'strength', 'order']) &&
+             data.currency is string && data.strength is number && data.order is number;
+    }
+
+    function isValidBroker(data) {
+      return data.keys().hasAll(['name', 'rating', 'spread', 'leverage', 'link']) &&
+             data.name is string && data.rating is number && data.spread is string &&
+             data.leverage is string && data.link is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.uid == request.auth.uid &&
+                    ((!('role' in request.resource.data) || request.resource.data.role == 'user') || isAdmin());
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.uid == request.auth.uid &&
+                    request.resource.data.username == resource.data.username &&
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    ((!('role' in request.resource.data) || request.resource.data.role == resource.data.role) || isAdmin())) ||
+                    (isAdmin() && request.resource.data.uid == resource.data.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /signals/{signalId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidSignal(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidNews(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /sentiment/{sentimentId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidSentiment(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /brokers/{brokerId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidBroker(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

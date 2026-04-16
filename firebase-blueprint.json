@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Unique username for the user"
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "WhatsApp number for communication"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation timestamp"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"],
+          "description": "User role"
+        }
+      },
+      "required": ["username", "whatsapp", "uid", "createdAt"]
+    },
+    "Signal": {
+      "title": "Forex Signal",
+      "description": "Trading signal information",
+      "type": "object",
+      "properties": {
+        "pair": { "type": "string", "description": "Currency pair (e.g. EURUSD)" },
+        "type": { "type": "string", "enum": ["BUY", "SELL"], "description": "Order type" },
+        "entry": { "type": "string", "description": "Entry price" },
+        "tp": { "type": "string", "description": "Take Profit price" },
+        "sl": { "type": "string", "description": "Stop Loss price" },
+        "status": { "type": "string", "enum": ["ACTIVE", "TP", "SL", "CLOSED"], "description": "Signal status" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Signal creation time" }
+      },
+      "required": ["pair", "type", "entry", "tp", "sl", "status", "timestamp"]
+    },
+    "News": {
+      "title": "Market News",
+      "description": "Forex market news article",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "category", "timestamp"]
+    },
+    "Sentiment": {
+      "title": "Market Sentiment",
+      "description": "Currency strength data",
+      "type": "object",
+      "properties": {
+        "currency": { "type": "string" },
+        "strength": { "type": "number" },
+        "order": { "type": "number" }
+      },
+      "required": ["currency", "strength", "order"]
+    },
+    "Broker": {
+      "title": "Recommended Broker",
+      "description": "Broker partner information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "rating": { "type": "number" },
+        "spread": { "type": "string" },
+        "leverage": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "link": { "type": "string" }
+      },
+      "required": ["name", "rating", "spread", "leverage", "link"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profile documents indexed by Auth UID"
+    },
+    "/signals/{signalId}": {
+      "schema": "Signal",
+      "description": "Forex trading signals"
+    },
+    "/news/{newsId}": {
+      "schema": "News",
+      "description": "Market news articles"
+    },
+    "/sentiment/{sentimentId}": {
+      "schema": "Sentiment",
+      "description": "Currency strength data"
+    },
+    "/brokers/{brokerId}": {
+      "schema": "Broker",
+      "description": "Broker partner information"
+    }
+  }
+}
